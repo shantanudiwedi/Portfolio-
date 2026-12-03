@@ -34,6 +34,10 @@
 | **BharatSetu** | AI bid compliance verification for GeM procurement | [Code](https://github.com/shantanudiwedi/BharatSetu) |
 | **Dryrun** | AI voice viva for DSA interview practice | [Demo](https://dry-run-theta.vercel.app/) · [Code](https://github.com/shantanudiwedi/DRY-RUN) |
 
+## Use it
+
+Feel free to fork and adapt. Replace the photos, resume and personal details with your own. 
+
 ## Run locally
 
 Requires [Node.js](https://nodejs.org/). No packages to install.
