@@ -30,13 +30,13 @@
   --maroon: #3a0f14;
   --maroon-glow: rgba(120, 20, 35, 0.09);
 
-  /* Door reveal variables (Light Mode) */
-  --door-reveal-heading: #1a1818;
-  --door-reveal-text: rgba(26, 24, 24, 0.92);
-  --door-reveal-label: rgba(26, 24, 24, 0.65);
-  --door-check-bg: rgba(26, 24, 24, 0.12);
-  --door-check-color: #1a1818;
-  --door-shadow: none;
+  /* Door reveal variables (Doors section always has a dark wall background) */
+  --door-reveal-heading: #f1ede8;
+  --door-reveal-text: rgba(241, 237, 232, 0.92);
+  --door-reveal-label: rgba(241, 237, 232, 0.65);
+  --door-check-bg: rgba(241, 237, 232, 0.95);
+  --door-check-color: #141213;
+  --door-shadow: 0 1px 12px rgba(0, 0, 0, 0.55);
 
   --r-none: 0;
   --r-sm: 4px;

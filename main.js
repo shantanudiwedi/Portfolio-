@@ -533,7 +533,7 @@
     function step(now) {
       const elapsed = now - startTime;
       const progress = Math.min(1, elapsed / durationMs);
-      bgMusic.volume = startVol + (targetVol - startVol) * progress;
+      bgMusic.volume = Math.min(1, Math.max(0, startVol + (targetVol - startVol) * progress));
       if (progress < 1) {
         currentFadeAnim = requestAnimationFrame(step);
       } else {
