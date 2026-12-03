@@ -46,9 +46,6 @@
   const mainNav = document.getElementById('mainNav');
   const navToggle = document.getElementById('navToggle');
   const navLinks = document.getElementById('navLinks');
-  const contactForm = document.getElementById('contact-form') || document.getElementById('contactForm');
-  const submitBtn = document.getElementById('submitBtn');
-  const formStatus = document.getElementById('formStatus');
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -269,6 +266,11 @@
 
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
+      const contactModal = document.getElementById('contactChoiceModal');
+      if (contactModal && !contactModal.hasAttribute('hidden')) {
+        closeContactModal();
+        return;
+      }
       const modal = document.getElementById('resumeModal');
       if (modal && !modal.hasAttribute('hidden')) {
         closeResumeModal();
@@ -475,114 +477,6 @@
     setActiveTimelineEntry(timelineEntries[0], 0);
   }
 
-  // ==========================================================
-  // 6. CONTACT FORM HANDLING (FormSubmit AJAX)
-  // ==========================================================
-
-  if (contactForm) {
-    contactForm.addEventListener('submit', async event => {
-      event.preventDefault();
-
-      // Clear previous errors
-      clearFormErrors();
-      if (formStatus) {
-        formStatus.textContent = '';
-        formStatus.className = 'form-status';
-      }
-
-      const nameInput = document.getElementById('contactName') || contactForm.querySelector('[name="name"]');
-      const emailInput = document.getElementById('contactEmail') || contactForm.querySelector('[name="email"]');
-      const scopeInput = document.getElementById('contactWork') || contactForm.querySelector('[name="scope"]') || contactForm.querySelector('[name="work"]');
-      const messageInput = document.getElementById('contactMessage') || contactForm.querySelector('[name="message"]');
-      const honeypot = contactForm.querySelector('input[name="_honey"]');
-
-      let hasErrors = false;
-
-      // Honeypot bot protection
-      if (honeypot && honeypot.value.trim() !== '') {
-        if (formStatus) {
-          formStatus.textContent = 'Message successfully dispatched.';
-          formStatus.classList.add('is-success');
-        }
-        contactForm.reset();
-        return;
-      }
-
-      // Validation
-      if (!nameInput || !nameInput.value.trim()) {
-        showFieldError('nameError', nameInput, 'Please state your name.');
-        hasErrors = true;
-      }
-
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailInput || !emailInput.value.trim()) {
-        showFieldError('emailError', emailInput, 'Please provide an email address.');
-        hasErrors = true;
-      } else if (!emailRegex.test(emailInput.value.trim())) {
-        showFieldError('emailError', emailInput, 'Please enter a valid email format (e.g. name@domain.com).');
-        hasErrors = true;
-      }
-
-      if (!messageInput || !messageInput.value.trim()) {
-        showFieldError('messageError', messageInput, 'Please provide message details.');
-        hasErrors = true;
-      }
-
-      if (hasErrors) return;
-
-      // Send via WhatsApp and background FormSubmit copy
-      const WHATSAPP_NUMBER = '918766642337';
-      const name = nameInput ? nameInput.value.trim() : '';
-      const email = emailInput ? emailInput.value.trim() : '';
-      const scope = scopeInput ? scopeInput.value.trim() : '';
-      const message = messageInput ? messageInput.value.trim() : '';
-
-      const waLines = ['New portfolio message', '', 'Name: ' + name, 'Email: ' + email];
-      if (scope) waLines.push('Scope / Role: ' + scope);
-      waLines.push('', 'Message:', message);
-      const waText = waLines.join('\n');
-      const waUrl = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(waText);
-
-      // Email copy (best effort; keepalive lets it finish while the page opens WhatsApp)
-      try {
-        fetch('https://formsubmit.co/ajax/shantanudiwedi2007@gmail.com', {
-          method: 'POST', keepalive: true,
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ name, email, scope, work: scope, message, _subject: 'New Portfolio Contact Submission (Shantanu Diwedi)', _captcha: 'false' }),
-        }).catch(() => {});
-      } catch (err) {}
-
-      // Open WhatsApp inside the click gesture so browsers do not block it
-      const waWindow = window.open(waUrl, '_blank');
-      if (waWindow) { waWindow.opener = null; } else { window.location.href = waUrl; }
-
-      if (formStatus) {
-        formStatus.textContent = 'WhatsApp is opening with your message ready. Press Send there to deliver it to Shantanu. ';
-        const retry = document.createElement('a');
-        retry.href = waUrl; retry.target = '_blank'; retry.rel = 'noopener'; retry.textContent = 'Open WhatsApp again';
-        formStatus.appendChild(retry);
-        formStatus.classList.add('is-success');
-      }
-      contactForm.reset();
-    });
-  }
-
-  function showFieldError(errorId, inputElement, message) {
-    const errorEl = document.getElementById(errorId);
-    if (errorEl) errorEl.textContent = message;
-    inputElement.setAttribute('aria-invalid', 'true');
-  }
-
-  function clearFormErrors() {
-    ['nameError', 'emailError', 'messageError'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.textContent = '';
-    });
-    contactForm.querySelectorAll('.input, .textarea').forEach(el => {
-      el.removeAttribute('aria-invalid');
-    });
-  }
-
   // Autofocus the Start Experience button on load
   if (splashStartBtn) {
     setTimeout(() => {
@@ -725,9 +619,9 @@
     }
   });
 
-  // Duck volume to 0.15 while form inputs are focused
+  // Duck volume to 0.15 while quick contact input is focused
   function attachInputDucking() {
-    const inputs = document.querySelectorAll('#contact-form input, #contact-form textarea, #contact-form select');
+    const inputs = document.querySelectorAll('#quickContactText');
     inputs.forEach(input => {
       input.addEventListener('focus', () => {
         isInputFocused = true;
@@ -935,6 +829,89 @@
     resumeModalBackdrop.addEventListener('click', e => {
       e.preventDefault();
       closeResumeModal();
+    });
+  }
+
+  // ==========================================================
+  // 11. GET IN TOUCH CHOOSER MODAL (WhatsApp or Email)
+  // ==========================================================
+  const contactModal = document.getElementById('contactChoiceModal');
+  const contactModalBackdrop = document.getElementById('contactModalBackdrop');
+  const contactModalClose = document.getElementById('contactModalClose');
+  const quickContactText = document.getElementById('quickContactText');
+  const sendViaWpBtn = document.getElementById('sendViaWpBtn');
+  const sendViaEmailBtn = document.getElementById('sendViaEmailBtn');
+  let contactTriggerEl = null;
+
+  function openContactModal(trigger) {
+    if (!contactModal) return;
+    contactTriggerEl = trigger || null;
+    contactModal.removeAttribute('hidden');
+    document.body.style.overflow = 'hidden';
+
+    setTimeout(() => {
+      if (quickContactText) quickContactText.focus();
+    }, 50);
+  }
+
+  function closeContactModal() {
+    if (!contactModal || contactModal.hasAttribute('hidden')) return;
+    contactModal.setAttribute('hidden', '');
+    document.body.style.overflow = '';
+
+    if (contactTriggerEl && typeof contactTriggerEl.focus === 'function') {
+      try { contactTriggerEl.focus(); } catch (e) {}
+    }
+    contactTriggerEl = null;
+  }
+
+  document.querySelectorAll('.contact-chooser-trigger, #getInTouchBtn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.preventDefault();
+      openContactModal(btn);
+    });
+  });
+
+  if (contactModalClose) {
+    contactModalClose.addEventListener('click', e => {
+      e.preventDefault();
+      closeContactModal();
+    });
+  }
+
+  if (contactModalBackdrop) {
+    contactModalBackdrop.addEventListener('click', e => {
+      e.preventDefault();
+      closeContactModal();
+    });
+  }
+
+  if (sendViaWpBtn) {
+    sendViaWpBtn.addEventListener('click', () => {
+      const WHATSAPP_NUMBER = '918766642337';
+      const customText = quickContactText ? quickContactText.value.trim() : '';
+      const text = customText || "Hi Shantanu, I'd like to get in touch!";
+      const waUrl = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(text);
+
+      const waWindow = window.open(waUrl, '_blank');
+      if (waWindow) {
+        waWindow.opener = null;
+      } else {
+        window.location.href = waUrl;
+      }
+      closeContactModal();
+    });
+  }
+
+  if (sendViaEmailBtn) {
+    sendViaEmailBtn.addEventListener('click', () => {
+      const EMAIL_ADDRESS = 'shantanudiwedi2007@gmail.com';
+      const customText = quickContactText ? quickContactText.value.trim() : '';
+      const body = customText || "Hi Shantanu,\n\nI'd like to connect with you regarding...";
+      const mailUrl = 'mailto:' + EMAIL_ADDRESS + '?subject=' + encodeURIComponent('Portfolio Inquiry') + '&body=' + encodeURIComponent(body);
+
+      window.location.href = mailUrl;
+      closeContactModal();
     });
   }
 
